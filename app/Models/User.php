@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -51,4 +52,9 @@ class User extends Authenticatable
         $this->attributes['role'] = $role;
     }
 
+    public function activeShipments(): HasMany
+    {
+        return $this->hasMany(Shipment::class, 'user_id', 'id')
+            ->where('status', Shipment::STATUS_IN_PROGRESS);
+    }
 }

@@ -7,6 +7,8 @@ use App\Http\Requests\UpdateShipmentRequest;
 use App\Models\Shipment;
 use App\Models\ShipmentDocuments;
 use App\Traits\ImageUploadTrait;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,7 +23,7 @@ class ShipmentController extends Controller
     public function index()
     {
         $shipments = Cache::remember('unassigned_shipments', 600,
-            fn() => Shipment::where(['status' => Shipment::STATUS_UNASSIGNED])->get()
+            fn() => Shipment::unassignedShipments()->get()
         );
 
         return view('shipments.index', [
@@ -47,7 +49,7 @@ class ShipmentController extends Controller
      */
     public function store(NewShipmentRequest $request)
     {
-        Gate::authorize('create', Shipment::class);
+        Gate::authorize('create');
 
         $shipment = Shipment::create($request->validated());
 
@@ -88,6 +90,7 @@ class ShipmentController extends Controller
             }
         }
 
+
         return redirect()->route('shipments.index');
     }
 
@@ -96,6 +99,7 @@ class ShipmentController extends Controller
      */
     public function show(Shipment $shipment)
     {
+        Gate::authorize('view', $shipment);
         return view('shipments.show', compact('shipment'));
     }
 
@@ -104,6 +108,7 @@ class ShipmentController extends Controller
      */
     public function edit(Shipment $shipment)
     {
+        Gate::authorize('canViewEdit', Shipment::class);
         return view('shipments.edit', compact('shipment'));
     }
 
@@ -112,6 +117,7 @@ class ShipmentController extends Controller
      */
     public function update(UpdateShipmentRequest $request, Shipment $shipment)
     {
+        Cache::forget('unassigned_shipments');
         $shipment->update($request->validated());
         return redirect()->back();
     }
@@ -121,6 +127,17 @@ class ShipmentController extends Controller
      */
     public function destroy(Shipment $shipments)
     {
-        //
+        Cache::forget('unassigned_shipments');
+    }
+
+    public function assignUser(Request $request, Shipment $shipment): RedirectResponse
+    {
+        $request->validate(['user_id' => 'required|exists:users,id']);
+
+        $shipment->user_id = $request->user_id;
+        $shipment->status = Shipment::STATUS_IN_PROGRESS;
+        $shipment->save();
+
+        return redirect()->back();
     }
 }

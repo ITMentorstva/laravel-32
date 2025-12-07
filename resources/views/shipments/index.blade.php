@@ -1,3 +1,4 @@
+@php use App\Models\User; @endphp
 @extends('layout')
 
 @section('content')
@@ -14,7 +15,7 @@
             border-radius: 8px;
             padding: 16px;
             width: 300px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
             background-color: #f9f9f9;
         }
 
@@ -86,6 +87,20 @@
                 <div class="shipment-info">
                     <a href="{{ route('shipments.show', ['shipment' => $shipment->id]) }}">View shipment</a>
                 </div>
+
+                <form method="POST" action="{{ route('shipments.assignUser', ['shipment' => $shipment->id]) }}">
+
+                    @csrf
+
+                    <select name="user_id">
+                        <option selected disabled>None</option>
+                        @foreach(User::all() as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                        @endforeach
+                    </select>
+                    <button>Assigned</button>
+                </form>
+
             </div>
         @endforeach
     </div>
